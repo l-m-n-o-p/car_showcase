@@ -3,9 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 
-import { calculateCarRent, generateCarImageUrl } from "@utils";
+import { generateCarImageUrl } from "@utils";
 import { CarProps } from "@types";
-import CustomButton from "./CustomButton";
 import CarDetails from "./CarDetails";
 
 interface CarCardProps {
@@ -13,61 +12,71 @@ interface CarCardProps {
 }
 
 const CarCard = ({ car }: CarCardProps) => {
-  const { city_mpg, year, make, model, transmission, drive } = car;
-
+  const { year, make, model, transmission, drive, fuel_type } = car;
   const [isOpen, setIsOpen] = useState(false);
 
-  const carRent = calculateCarRent(city_mpg, year);
+  const transmissionLabel = transmission
+    ? transmission
+        .replaceAll("_", " ")
+        .replace(/\b\w/g, (letter) => letter.toUpperCase())
+    : "N/A";
+  const yearLabel = car.year_begin
+    ? car.year_end && car.year_end !== car.year_begin
+      ? `${car.year_begin}–${car.year_end}`
+      : car.year_end
+        ? String(car.year_begin)
+        : `${car.year_begin}–present`
+    : String(year);
+  const variant = car.name || car.badge;
 
   return (
-    <div className="car-card group">
-      <div className="car-card__content">
-        <h2 className="car-card__content-title">
-          {make} {model}
-        </h2>
-      </div>
-
-      <p className='flex mt-6 text-[32px] leading-[38px] font-extrabold'>
-        <span className='self-start text-[14px] leading-[17px] font-semibold'>$</span>
-        {carRent}
-        <span className='self-end text-[14px] leading-[17px] font-medium'>/day</span>
-      </p>
-
-      <div className='relative w-full h-40 my-3 object-contain'>
-        <Image src={generateCarImageUrl(car)} alt='car model' fill priority className='object-contain' />
-      </div>
-
-      <div className='relative flex w-full mt-2'>
-        <div className='flex group-hover:invisible w-full justify-between text-grey'>
-          <div className='flex flex-col justify-center items-center gap-2'>
-            <Image src='/steering-wheel.svg' width={20} height={20} alt='steering wheel' />
-            <p className='text-[14px] leading-[17px]'>
-              {transmission === "a" ? "Automatic" : "Manual"}
-            </p>
-          </div>
-          <div className="car-card__icon">
-            <Image src="/tire.svg" width={20} height={20} alt="seat" />
-            <p className="car-card__icon-text">{drive.toUpperCase()}</p>
-          </div>
-          <div className="car-card__icon">
-            <Image src="/gas.svg" width={20} height={20} alt="seat" />
-            <p className="car-card__icon-text">{city_mpg} MPG</p>
-          </div>
+    <article className="car-card">
+      <div className="car-card__heading">
+        <div className="car-card__name">
+          <p>{make}</p>
+          <h2>{model}</h2>
         </div>
+        <span className="car-card__year">{yearLabel}</span>
+      </div>
 
-        <div className="car-card__btn-container">
-          <CustomButton
-            title='View More'
-            containerStyles='w-full py-[16px] rounded-full bg-primary-blue'
-            textStyles='text-white text-[14px] leading-[17px] font-bold'
-            rightIcon='/right-arrow.svg'
-            handleClick={() => setIsOpen(true)}
-          />
+      {variant && <p className="car-card__variant">{variant}</p>}
+
+      <div className="car-card__image">
+        <Image
+          src={generateCarImageUrl(car)}
+          alt={`${year} ${make} ${model}`}
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px"
+          className="object-contain"
+        />
+      </div>
+
+      <div className="car-card__specs">
+        <div className="car-card__spec">
+          <Image src="/steering-wheel.svg" width={19} height={19} alt="" />
+          <span>{transmissionLabel}</span>
+        </div>
+        <div className="car-card__spec">
+          <Image src="/tire.svg" width={19} height={19} alt="" />
+          <span>{drive ? drive.toUpperCase() : "N/A"}</span>
+        </div>
+        <div className="car-card__spec">
+          <Image src="/gas.svg" width={19} height={19} alt="" />
+          <span>{fuel_type ? fuel_type.toUpperCase() : "N/A"}</span>
         </div>
       </div>
+
+      <button
+        type="button"
+        className="car-card__details-button"
+        onClick={() => setIsOpen(true)}
+      >
+        View details
+        <Image src="/right-arrow.svg" width={18} height={18} alt="" />
+      </button>
 
       <CarDetails isOpen={isOpen} closeModal={() => setIsOpen(false)} car={car} />
-    </div>
+    </article>
   );
 };
 

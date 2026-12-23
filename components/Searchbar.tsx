@@ -2,27 +2,31 @@
 
 import Image from "next/image";
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 
 import SearchManufacturer from "./SearchManufacturer";
 
-const SearchButton = ({ otherClasses }: { otherClasses: string }) => (
-  <button type='submit' className={`-ml-3 z-10 ${otherClasses}`}>
-    <Image
-      src={"/magnifying-glass.svg"}
-      alt={"magnifying glass"}
-      width={40}
-      height={40}
-      className='object-contain'
-    />
+interface SearchBarProps {
+  initialManufacturer: string;
+  initialModel: string;
+  onSearch: (manufacturer: string, model: string) => void;
+}
+
+const SearchButton = () => (
+  <button type='submit' className='searchbar__submit' aria-label='Search cars'>
+    <svg aria-hidden='true' viewBox='0 0 24 24'>
+      <circle cx='10.8' cy='10.8' r='6.3' />
+      <path d='m15.5 15.5 4.3 4.3' />
+    </svg>
   </button>
 );
 
-const SearchBar = () => {
-  const [manufacturer, setManuFacturer] = useState("");
-  const [model, setModel] = useState("");
-
-  const router = useRouter();
+const SearchBar = ({
+  initialManufacturer,
+  initialModel,
+  onSearch,
+}: SearchBarProps) => {
+  const [manufacturer, setManuFacturer] = useState(initialManufacturer);
+  const [model, setModel] = useState(initialModel);
 
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -31,31 +35,7 @@ const SearchBar = () => {
       return alert("Please provide some input");
     }
 
-    updateSearchParams(model.toLowerCase(), manufacturer.toLowerCase());
-  };
-
-  const updateSearchParams = (model: string, manufacturer: string) => {
-    // Create a new URLSearchParams object using the current URL search parameters
-    const searchParams = new URLSearchParams(window.location.search);
-
-    // Update or delete the 'model' search parameter based on the 'model' value
-    if (model) {
-      searchParams.set("model", model);
-    } else {
-      searchParams.delete("model");
-    }
-
-    // Update or delete the 'manufacturer' search parameter based on the 'manufacturer' value
-    if (manufacturer) {
-      searchParams.set("manufacturer", manufacturer);
-    } else {
-       searchParams.delete("manufacturer");
-    }
-
-    // Generate the new pathname with the updated search parameters
-    const newPathname = `${window.location.pathname}?${searchParams.toString()}`;
-
-    router.push(newPathname);
+    onSearch(manufacturer.trim(), model.trim());
   };
 
   return (
@@ -65,7 +45,6 @@ const SearchBar = () => {
           manufacturer={manufacturer}
           setManuFacturer={setManuFacturer}
         />
-        <SearchButton otherClasses='sm:hidden' />
       </div>
       <div className='searchbar__item'>
         <Image
@@ -83,9 +62,8 @@ const SearchBar = () => {
           placeholder='Tiguan...'
           className='searchbar__input'
         />
-        <SearchButton otherClasses='sm:hidden' />
       </div>
-      <SearchButton otherClasses='max-sm:hidden' />
+      <SearchButton />
     </form>
   );
 };

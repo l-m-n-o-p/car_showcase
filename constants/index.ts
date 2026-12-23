@@ -62,11 +62,39 @@ export const fuels = [
   },
   {
     title: "Gas",
-    value: "Gas",
+    value: "gasoline",
   },
   {
-    title: "Electricity",
-    value: "Electricity",
+    title: "Electric",
+    value: "electric",
+  },
+  {
+    title: "Diesel",
+    value: "diesel",
+  },
+  {
+    title: "Hybrid",
+    value: "hybrid",
+  },
+  {
+    title: "Plug-in hybrid",
+    value: "plugin_hybrid",
+  },
+  {
+    title: "LPG",
+    value: "lpg",
+  },
+  {
+    title: "CNG",
+    value: "cng",
+  },
+  {
+    title: "Hydrogen",
+    value: "hydrogen",
+  },
+  {
+    title: "Ethanol",
+    value: "ethanol",
   },
 ];
 

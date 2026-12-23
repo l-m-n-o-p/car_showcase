@@ -2,6 +2,10 @@ This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next
 
 ## Getting Started
 
+Set `RAPID_API_KEY` in `.env.local` to a key for the free RapidAPI “Cars by API-Ninjas” Basic plan. The app also accepts the existing `NEXT_PUBLIC_RAPID_API_KEY` variable for local compatibility. Car results are capped at 10 per search to limit image requests.
+
+Set the server-only `HYKE_API_KEY` to a Hyke Studio publishable key (`hyke_pub_…`). The app proxies image requests through a Next.js route, so this key is never sent to the browser. Do not use the `hyke_sec_…` secret key here; that key is for catalogue, usage, and diagnostic endpoints. The free plan includes 150 full image requests and up to 7,500 simplified image requests per month. It does not create missing vehicle models on the free plan, and its images are AI-generated representations that can differ from the exact model.
+
 First, run the development server:
 
 ```bash

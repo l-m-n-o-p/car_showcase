@@ -1,30 +1,44 @@
 import { MouseEventHandler } from "react";
 
 export interface CarProps {
-  city_mpg: number;
-  class: string;
-  combination_mpg: number;
-  cylinders: number;
-  displacement: number;
+  id: string;
+  name: string;
+  badge: string;
+  generation: string;
+  year_begin: number | null;
+  year_end: number | null;
+  body: string;
+  engine: string;
+  power_hp: number | null;
+  power_kw: number | null;
+  cylinders: number | null;
+  displacement: number | null;
   drive: string;
   fuel_type: string;
-  highway_mpg: number;
   make: string;
   model: string;
   transmission: string;
   year: number;
+  city_mpg: number | null;
+  highway_mpg: number | null;
+  combination_mpg: number | null;
+  specs: Record<string, unknown>;
 }
 
 export interface FilterProps {
   manufacturer?: string;
   year?: number;
   model?: string;
-  limit?: number;
   fuel?: string;
 }
 
 export interface HomeProps {
-  searchParams: FilterProps;
+  searchParams: Promise<{
+    manufacturer?: string;
+    year?: string;
+    model?: string;
+    fuel?: string;
+  }>;
 }
 
 export interface CarCardProps {
@@ -55,11 +69,8 @@ export interface OptionProps {
 export interface CustomFilterProps {
   title: string;
   options: OptionProps[];
-}
-
-export interface ShowMoreProps {
-  pageNumber: number;
-  isNext: boolean;
+  value: string;
+  onChange: (value: string) => void;
 }
 
 export interface SearchManuFacturerProps {
