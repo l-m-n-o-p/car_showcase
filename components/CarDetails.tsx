@@ -1,9 +1,15 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import Image from "next/image";
 
 import { Dialog, Transition } from "@headlessui/react";
 import { CarProps } from "@types";
 import { generateCarImageUrl } from "@utils";
+
+const galleryAngles = [
+  { angle: "side", label: "Side view" },
+  { angle: "rear-3q", label: "Rear view" },
+  { angle: "front", label: "Front view" },
+];
 
 interface CarDetailsProps {
   isOpen: boolean;
@@ -24,6 +30,7 @@ const formatCarValue = (value: unknown) => {
 };
 
 const CarDetails = ({ isOpen, closeModal, car }: CarDetailsProps) => {
+  const [selectedAngle, setSelectedAngle] = useState<string | null>(null);
   const transmission = car.transmission
     ? car.transmission
         .replaceAll("_", " ")
@@ -116,7 +123,7 @@ const CarDetails = ({ isOpen, closeModal, car }: CarDetailsProps) => {
                 <div className="car-details__gallery">
                   <div className="car-details__main-image">
                     <Image
-                      src={generateCarImageUrl(car)}
+                      src={generateCarImageUrl(car, selectedAngle ?? "front-3q")}
                       alt={`${car.year} ${car.make} ${car.model}`}
                       fill
                       sizes="(max-width: 700px) 100vw, 420px"
@@ -124,12 +131,15 @@ const CarDetails = ({ isOpen, closeModal, car }: CarDetailsProps) => {
                     />
                   </div>
                   <div className="car-details__thumbnails">
-                    {[
-                      { angle: "side", label: "Side view" },
-                      { angle: "rear-3q", label: "Rear view" },
-                      { angle: "front", label: "Front view" },
-                    ].map(({ angle, label }) => (
-                      <div className="car-details__thumbnail" key={angle}>
+                    {galleryAngles.map(({ angle, label }) => (
+                      <button
+                        className={`car-details__thumbnail${selectedAngle === angle ? " is-active" : ""}`}
+                        key={angle}
+                        type="button"
+                        aria-label={`Show ${label.toLowerCase()} photo`}
+                        aria-pressed={selectedAngle === angle}
+                        onClick={() => setSelectedAngle(angle)}
+                      >
                         <Image
                           src={generateCarImageUrl(car, angle)}
                           alt={`${car.make} ${car.model}, ${label.toLowerCase()}`}
@@ -137,7 +147,7 @@ const CarDetails = ({ isOpen, closeModal, car }: CarDetailsProps) => {
                           sizes="(max-width: 700px) 30vw, 130px"
                           className="object-contain"
                         />
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </div>
