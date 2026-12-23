@@ -6,6 +6,8 @@ Set `RAPID_API_KEY` in `.env.local` to a key for the free RapidAPI “Cars by AP
 
 Set the server-only `HYKE_API_KEY` to a Hyke Studio publishable key (`hyke_pub_…`). The app proxies image requests through a Next.js route, so this key is never sent to the browser. Do not use the `hyke_sec_…` secret key here; that key is for catalogue, usage, and diagnostic endpoints. The free plan includes 150 full image requests and up to 7,500 simplified image requests per month. It does not create missing vehicle models on the free plan, and its images are AI-generated representations that can differ from the exact model.
 
+Vehicle image requests include each record’s make, model, year, and a normalized body style when available. Drivetrain suffixes such as `FWD` are removed from the image lookup only. The app accepts exact and nearest-year matches for that model and body, plus Hyke’s body-matched or plain stand-in when it has no model image. The image route uses a local fallback illustration only when Hyke has no usable image.
+
 First, run the development server:
 
 ```bash

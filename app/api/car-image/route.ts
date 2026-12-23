@@ -9,6 +9,22 @@ const allowedAngles = new Set([
   "side-right",
   "hero-front",
 ]);
+const allowedBodies = new Set([
+  "sedan",
+  "hatchback",
+  "suv",
+  "wagon",
+  "minivan",
+  "pickup",
+  "van",
+  "bus",
+]);
+const acceptedMatchLevels = new Set([
+  "exact",
+  "nearest-years",
+  "stand-in-body-shape",
+  "stand-in-generic",
+]);
 
 const noStoreHeaders = { "Cache-Control": "no-store" };
 
@@ -25,6 +41,7 @@ export async function GET(request: NextRequest) {
   const make = searchParams.get("make")?.trim();
   const model = searchParams.get("model")?.trim();
   const year = searchParams.get("year")?.trim();
+  const body = searchParams.get("body")?.trim().toLowerCase();
   const requestedAngle = searchParams.get("angle") ?? "front-3q";
 
   if (
@@ -34,6 +51,7 @@ export async function GET(request: NextRequest) {
     model.length > 100 ||
     !year ||
     !/^\d{4}$/.test(year) ||
+    (body && !allowedBodies.has(body)) ||
     !allowedAngles.has(requestedAngle)
   ) {
     return new Response("Invalid car image request.", {
@@ -47,11 +65,12 @@ export async function GET(request: NextRequest) {
   imageUrl.searchParams.set("make", make);
   imageUrl.searchParams.set("model", model);
   imageUrl.searchParams.set("year", year);
+  if (body) imageUrl.searchParams.set("body", body);
   imageUrl.searchParams.set("angle", requestedAngle);
 
   try {
     const upstream = await fetch(imageUrl, {
-      next: { revalidate: 86400 },
+      next: { revalidate: 300 },
     });
 
     if (!upstream.ok) {
@@ -71,10 +90,33 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    const matchLevel = upstream.headers.get("Hyke-Match")?.toLowerCase();
+    if (!matchLevel || !acceptedMatchLevels.has(matchLevel)) {
+      const fallbackImage =
+        body === "suv"
+          ? "/suv-fallback.svg"
+          : body === "minivan" || body === "van"
+            ? "/minivan-fallback.svg"
+            : "/car-fallback.svg";
+
+      return new Response(null, {
+        status: 307,
+        headers: {
+          ...noStoreHeaders,
+          Location: new URL(fallbackImage, request.url).toString(),
+        },
+      });
+    }
+
+    const cacheControl =
+      matchLevel === "exact"
+        ? "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400"
+        : "public, max-age=300, s-maxage=300, stale-while-revalidate=60";
+
     return new Response(upstream.body, {
       headers: {
         "Content-Type": contentType,
-        "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
+        "Cache-Control": cacheControl,
       },
     });
   } catch {

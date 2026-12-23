@@ -45,8 +45,52 @@ export const deleteSearchParams = (type: string) => {
 };
 
 export const generateCarImageUrl = (car: CarProps, angle = "front-3q") => {
-  const { make, model, year } = car;
-  const params = new URLSearchParams({ make, model, year: `${year}`, angle });
+  const { make, model, year, body } = car;
+  const params = new URLSearchParams({
+    make,
+    model: normalizeCarImageModel(model),
+    year: `${year}`,
+    angle,
+  });
+  const imageBody = normalizeCarImageBody(body);
+
+  if (imageBody) params.set("body", imageBody);
 
   return `/api/car-image?${params.toString()}`;
+};
+
+const normalizeCarImageModel = (model: string) =>
+  model
+    .trim()
+    .replace(/\s+(?:FWD|RWD|AWD|2WD|4WD|4X4)$/i, "")
+    .replace(/\s+/g, " ");
+
+const normalizeCarImageBody = (body: string) => {
+  const normalized = body.trim().toLowerCase();
+
+  if (
+    normalized.includes("sport utility") ||
+    normalized.includes("suv") ||
+    normalized.includes("crossover")
+  ) {
+    return "suv";
+  }
+  if (normalized.includes("pickup") || normalized.includes("truck")) return "pickup";
+  if (normalized.includes("minivan") || normalized === "mpv") return "minivan";
+  if (normalized.includes("van")) return "van";
+  if (normalized.includes("wagon") || normalized.includes("estate")) return "wagon";
+  if (normalized.includes("hatchback")) return "hatchback";
+  if (normalized.includes("bus")) return "bus";
+  if (normalized.includes("sedan") || normalized.includes("saloon")) return "sedan";
+  if (
+    normalized.includes("midsize car") ||
+    normalized.includes("large car") ||
+    normalized.includes("compact car") ||
+    normalized.includes("subcompact car") ||
+    normalized.includes("small car")
+  ) {
+    return "sedan";
+  }
+
+  return undefined;
 };

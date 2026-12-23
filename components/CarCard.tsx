@@ -3,9 +3,9 @@
 import { useState } from "react";
 import Image from "next/image";
 
-import { generateCarImageUrl } from "@utils";
 import { CarProps } from "@types";
 import CarDetails from "./CarDetails";
+import CarImage from "./CarImage";
 
 interface CarCardProps {
   car: CarProps;
@@ -42,10 +42,9 @@ const CarCard = ({ car }: CarCardProps) => {
       {variant && <p className="car-card__variant">{variant}</p>}
 
       <div className="car-card__image">
-        <Image
-          src={generateCarImageUrl(car)}
+        <CarImage
+          car={car}
           alt={`${year} ${make} ${model}`}
-          fill
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px"
           className="object-contain"
         />

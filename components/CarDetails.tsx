@@ -3,7 +3,7 @@ import Image from "next/image";
 
 import { Dialog, Transition } from "@headlessui/react";
 import { CarProps } from "@types";
-import { generateCarImageUrl } from "@utils";
+import CarImage from "./CarImage";
 
 const galleryAngles = [
   { angle: "side", label: "Side view" },
@@ -137,10 +137,10 @@ const CarDetails = ({ isOpen, closeModal, car }: CarDetailsProps) => {
 
                 <div className="car-details__gallery">
                   <div className="car-details__main-image">
-                    <Image
-                      src={generateCarImageUrl(car, gallery.main.angle)}
+                    <CarImage
+                      car={car}
+                      angle={gallery.main.angle}
                       alt={`${car.year} ${car.make} ${car.model}, ${gallery.main.label.toLowerCase()}`}
-                      fill
                       sizes="(max-width: 700px) 100vw, 420px"
                       className="object-contain"
                     />
@@ -154,10 +154,10 @@ const CarDetails = ({ isOpen, closeModal, car }: CarDetailsProps) => {
                         aria-label={`Swap ${label.toLowerCase()} photo with the main view`}
                         onClick={() => swapWithMain(index)}
                       >
-                        <Image
-                          src={generateCarImageUrl(car, angle)}
+                        <CarImage
+                          car={car}
+                          angle={angle}
                           alt={`${car.make} ${car.model}, ${label.toLowerCase()}`}
-                          fill
                           sizes="(max-width: 700px) 30vw, 130px"
                           className="object-contain"
                         />

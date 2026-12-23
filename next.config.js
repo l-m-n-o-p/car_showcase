@@ -3,6 +3,9 @@ const nextConfig = {
   images: {
     localPatterns: [
       { pathname: "/api/car-image" },
+      { pathname: "/car-fallback.svg", search: "" },
+      { pathname: "/suv-fallback.svg", search: "" },
+      { pathname: "/minivan-fallback.svg", search: "" },
       { pathname: "/logo.png", search: "" },
       { pathname: "/steering-wheel.svg", search: "" },
       { pathname: "/tire.svg", search: "" },
