@@ -10,6 +10,7 @@ const galleryAngles = [
   { angle: "rear-3q", label: "Rear view" },
   { angle: "front", label: "Front view" },
 ];
+const initialMainImage = { angle: "front-3q", label: "Front three-quarter view" };
 
 interface CarDetailsProps {
   isOpen: boolean;
@@ -30,7 +31,21 @@ const formatCarValue = (value: unknown) => {
 };
 
 const CarDetails = ({ isOpen, closeModal, car }: CarDetailsProps) => {
-  const [selectedAngle, setSelectedAngle] = useState<string | null>(null);
+  const [gallery, setGallery] = useState({
+    main: initialMainImage,
+    thumbnails: galleryAngles,
+  });
+
+  const swapWithMain = (thumbnailIndex: number) => {
+    setGallery((currentGallery) => {
+      const clickedImage = currentGallery.thumbnails[thumbnailIndex];
+      const thumbnails = [...currentGallery.thumbnails];
+      thumbnails[thumbnailIndex] = currentGallery.main;
+
+      return { main: clickedImage, thumbnails };
+    });
+  };
+
   const transmission = car.transmission
     ? car.transmission
         .replaceAll("_", " ")
@@ -123,22 +138,21 @@ const CarDetails = ({ isOpen, closeModal, car }: CarDetailsProps) => {
                 <div className="car-details__gallery">
                   <div className="car-details__main-image">
                     <Image
-                      src={generateCarImageUrl(car, selectedAngle ?? "front-3q")}
-                      alt={`${car.year} ${car.make} ${car.model}`}
+                      src={generateCarImageUrl(car, gallery.main.angle)}
+                      alt={`${car.year} ${car.make} ${car.model}, ${gallery.main.label.toLowerCase()}`}
                       fill
                       sizes="(max-width: 700px) 100vw, 420px"
                       className="object-contain"
                     />
                   </div>
                   <div className="car-details__thumbnails">
-                    {galleryAngles.map(({ angle, label }) => (
+                    {gallery.thumbnails.map(({ angle, label }, index) => (
                       <button
-                        className={`car-details__thumbnail${selectedAngle === angle ? " is-active" : ""}`}
+                        className="car-details__thumbnail"
                         key={angle}
                         type="button"
-                        aria-label={`Show ${label.toLowerCase()} photo`}
-                        aria-pressed={selectedAngle === angle}
-                        onClick={() => setSelectedAngle(angle)}
+                        aria-label={`Swap ${label.toLowerCase()} photo with the main view`}
+                        onClick={() => swapWithMain(index)}
                       >
                         <Image
                           src={generateCarImageUrl(car, angle)}

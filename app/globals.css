@@ -622,8 +622,7 @@ input:focus-visible {
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
-.car-details__thumbnail:hover,
-.car-details__thumbnail.is-active {
+.car-details__thumbnail:hover {
   border-color: #8fa7ff;
   box-shadow: 0 0 0 3px rgba(49, 92, 245, 0.12);
 }
