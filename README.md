@@ -6,7 +6,11 @@ Set `RAPID_API_KEY` in `.env.local` to a key for the free RapidAPI “Cars by AP
 
 Set the server-only `HYKE_API_KEY` to a Hyke Studio publishable key (`hyke_pub_…`). The app proxies image requests through a Next.js route, so this key is never sent to the browser. Do not use the `hyke_sec_…` secret key here; that key is for catalogue, usage, and diagnostic endpoints. The free plan includes 150 full image requests and up to 7,500 simplified image requests per month. It does not create missing vehicle models on the free plan, and its images are AI-generated representations that can differ from the exact model.
 
-Vehicle image requests include each record’s make, model, year, and a normalized body style when available. Drivetrain suffixes such as `FWD` are removed from the image lookup only. The app accepts exact and nearest-year matches for that model and body, plus Hyke’s body-matched or plain stand-in when it has no model image. The image route uses a local fallback illustration only when Hyke has no usable image.
+Vehicle image requests include each record’s make, model, year, and a normalized body style when available. Drivetrain suffixes such as `FWD` are removed from the image lookup only. Hyke serves held images from its library; eligible misses can be queued for generation. The app accepts exact and nearest-year matches, the same model in another body style, and Hyke’s shape-matched or plain stand-in when it has no model image. The image route uses a local fallback illustration only when Hyke has no usable image.
+
+Successful images are cached by vehicle and angle in the running server process. Exact matches and stand-ins with no pending generation are reused for up to seven days. If Hyke reports that a stand-in is waiting for a generated image, the route checks again after five minutes so the new image can replace it. The process cache clears when the server restarts; browser and deployment CDN caches can continue serving their own cached responses.
+
+The image proxy includes `X-Car-Image-Match` and `X-Car-Image-Asset` response headers so the served match can be checked in the browser network panel.
 
 First, run the development server:
 

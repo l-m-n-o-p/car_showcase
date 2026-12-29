@@ -1,4 +1,7 @@
 import { NextRequest } from "next/server";
+import { createHash } from "node:crypto";
+
+export const runtime = "nodejs";
 
 const allowedAngles = new Set([
   "front",
@@ -22,11 +25,63 @@ const allowedBodies = new Set([
 const acceptedMatchLevels = new Set([
   "exact",
   "nearest-years",
+  "other-body-style",
   "stand-in-body-shape",
   "stand-in-generic",
 ]);
 
+const imageCacheTtlSeconds = 7 * 24 * 60 * 60;
+const queuedImageCacheTtlSeconds = 5 * 60;
+const maximumCachedImages = 64;
+
+interface CachedImage {
+  body: ArrayBuffer;
+  contentType: string;
+  expiresAt: number;
+  matchLevel?: string;
+  assetId?: string;
+}
+
+type ImageCacheGlobal = typeof globalThis & {
+  __carImageCache?: Map<string, CachedImage>;
+  __carImageFetches?: Map<string, Promise<Response>>;
+};
+
+const globalCache = globalThis as ImageCacheGlobal;
+const imageCache = (globalCache.__carImageCache ??= new Map());
+const imageFetches = (globalCache.__carImageFetches ??= new Map());
+
 const noStoreHeaders = { "Cache-Control": "no-store" };
+
+function getCachedImage(key: string) {
+  const cached = imageCache.get(key);
+  if (!cached) return undefined;
+
+  if (cached.expiresAt <= Date.now()) {
+    imageCache.delete(key);
+    return undefined;
+  }
+
+  return cached;
+}
+
+function cacheImage(key: string, cached: CachedImage, ttlSeconds: number) {
+  if (imageCache.size >= maximumCachedImages && !imageCache.has(key)) {
+    const oldestKey = imageCache.keys().next().value;
+    if (oldestKey) imageCache.delete(oldestKey);
+  }
+
+  imageCache.set(key, cached);
+  const expiryTimer = setTimeout(() => {
+    if (imageCache.get(key) === cached) imageCache.delete(key);
+  }, ttlSeconds * 1000);
+  expiryTimer.unref();
+}
+
+function getCacheControl(expiresAt: number) {
+  const maxAgeSeconds = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+  return `public, max-age=${maxAgeSeconds}, s-maxage=${maxAgeSeconds}`;
+}
 
 export async function GET(request: NextRequest) {
   const apiKey = process.env.HYKE_API_KEY;
@@ -68,10 +123,41 @@ export async function GET(request: NextRequest) {
   if (body) imageUrl.searchParams.set("body", body);
   imageUrl.searchParams.set("angle", requestedAngle);
 
-  try {
-    const upstream = await fetch(imageUrl, {
-      next: { revalidate: 300 },
+  const cacheKey = createHash("sha256")
+    .update(
+      JSON.stringify([
+        apiKey,
+        make.toLowerCase(),
+        model.toLowerCase(),
+        year,
+        body ?? "",
+        requestedAngle,
+      ])
+    )
+    .digest("hex");
+
+  const cachedImage = getCachedImage(cacheKey);
+  if (cachedImage) {
+    const headers = new Headers({
+      "Content-Type": cachedImage.contentType,
+      "Cache-Control": getCacheControl(cachedImage.expiresAt),
     });
+    if (cachedImage.matchLevel) headers.set("X-Car-Image-Match", cachedImage.matchLevel);
+    if (cachedImage.assetId) headers.set("X-Car-Image-Asset", cachedImage.assetId);
+
+    return new Response(cachedImage.body.slice(0), {
+      headers,
+    });
+  }
+
+  let pendingFetch = imageFetches.get(cacheKey);
+  if (!pendingFetch) {
+    pendingFetch = fetch(imageUrl, { cache: "no-store" });
+    imageFetches.set(cacheKey, pendingFetch);
+  }
+
+  try {
+    const upstream = (await pendingFetch).clone();
 
     if (!upstream.ok) {
       console.error(`Hyke image request failed with HTTP ${upstream.status}.`);
@@ -108,16 +194,32 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const cacheControl =
-      matchLevel === "exact"
-        ? "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400"
-        : "public, max-age=300, s-maxage=300, stale-while-revalidate=60";
+    const generationStatus = upstream.headers.get("Hyke-Generation")?.toLowerCase() ?? "";
+    const isWaitingForImage = matchLevel !== "exact" && generationStatus.startsWith("queued");
+    const cacheTtlSeconds = isWaitingForImage
+      ? queuedImageCacheTtlSeconds
+      : imageCacheTtlSeconds;
+    const bodyBytes = await upstream.arrayBuffer();
+    const assetId = upstream.headers.get("Hyke-Asset")?.trim() || undefined;
 
-    return new Response(upstream.body, {
-      headers: {
-        "Content-Type": contentType,
-        "Cache-Control": cacheControl,
-      },
+    const storedImage = {
+      body: bodyBytes,
+      contentType,
+      expiresAt: Date.now() + cacheTtlSeconds * 1000,
+      matchLevel,
+      assetId,
+    };
+    cacheImage(cacheKey, storedImage, cacheTtlSeconds);
+
+    const headers = new Headers({
+      "Content-Type": contentType,
+      "Cache-Control": getCacheControl(storedImage.expiresAt),
+      "X-Car-Image-Match": matchLevel,
+    });
+    if (assetId) headers.set("X-Car-Image-Asset", assetId);
+
+    return new Response(bodyBytes.slice(0), {
+      headers,
     });
   } catch {
     console.error("Unable to reach the Hyke image service.");
@@ -125,5 +227,7 @@ export async function GET(request: NextRequest) {
       status: 502,
       headers: noStoreHeaders,
     });
+  } finally {
+    if (imageFetches.get(cacheKey) === pendingFetch) imageFetches.delete(cacheKey);
   }
 }

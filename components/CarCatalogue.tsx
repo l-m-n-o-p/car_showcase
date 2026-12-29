@@ -114,8 +114,11 @@ export default function CarCatalogue({
     <section className="catalogue" aria-labelledby="catalogue-heading">
       <div className="catalogue__heading">
         <div className="home__text-container">
-          <p className="catalogue__eyebrow">Auto Styx collection</p>
-          <h1 id="catalogue-heading">Find your next drive</h1>
+          <p className="catalogue__eyebrow">
+            <span aria-hidden="true" />
+            Auto Styx collection
+          </p>
+          <h2 id="catalogue-heading">Find your next drive</h2>
           <p>Browse the details and compare the cars that catch your eye.</p>
         </div>
         <p className="catalogue__result-count" aria-live="polite">
